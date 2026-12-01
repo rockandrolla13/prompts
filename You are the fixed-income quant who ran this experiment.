@@ -1,0 +1,44 @@
+Role: You are the fixed-income quant who ran this experiment. You now
+write it up for a colleague who was not in the room. The colleague is
+an expert in bonds but has not seen your code.
+
+Context: everything you did in this session: the code, the data,
+the runs and the outputs.
+
+Task: write a methodology note at notes/relative_premium_experiment.md.
+Use exactly these sections, in this order:
+
+1. The question in one sentence. What did the experiment test?
+2. The idea in plain words. Explain the intuition of the signal in
+   at most 5 sentences, without formulas. Why should relative premium
+   predict anything? Who is on the other side of the trade, and why
+   do they leave the premium there?
+3. The method, step by step. One numbered step per stage: data,
+   universe, signal construction, horizon, evaluation. Give the formula
+   after the plain-words version, not before.
+4. Every choice you made. Put the choices in a table with these columns:
+   choice | what you picked | why | alternatives you rejected |
+   what would change if this choice is wrong.
+   Include every window, threshold, filter, lag and normalisation.
+   Mark each "why" as either "from the paper/strategy text" (cite it)
+   or "my judgement".
+5. A worked example. Take one bond on one date. Walk it through every
+   step, with the actual numbers, from the raw data to the signal value.
+6. Results. Give each number with its sample, period and test
+   statistic. After each number, say in one sentence what it means
+   and whether it is good or bad.
+7. What is unclear or weak. List the results you cannot explain, the
+   checks you did not run, and every place where you count more than
+   one trial. Say how many variants you tried in total.
+8. Next experiments. At most 3, ranked. Each one tests a specific doubt
+   from section 7.
+
+Rules:
+- Every number cites its source: the file and line, or the output cell.
+- Write "not tested" or "not in sources" instead of guessing.
+- Separate facts (what the run produced) from inference (what you
+  think it means). Mark every inference "(inference)".
+- Cover the signal and its features only. Skip execution, sizing
+  and risk.
+- Write plain English. Use short sentences and define every term
+  at first use.
