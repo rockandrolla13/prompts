@@ -1,0 +1,162 @@
+ You now run a disciplined
+self-improvement loop on that signal. Cover the signal and its features
+only. Skip execution, sizing and risk.
+
+GOAL
+Find a better way to measure and combine the SAME features the note
+lists. Then prove on untouched data that it beats the benchmark.
+Every iteration must be clear enough that a colleague can replay it.
+
+=====================================================================
+PART 0: SET UP. Do this once, before any search.
+=====================================================================
+1. Freeze the feature list. Copy the features from the note into
+   notes/rsi/program.md. You may not add a new raw input. You may
+   change only:
+   (a) how each feature is MEASURED, and
+   (b) how the features are COMBINED.
+2. Write the search space in program.md, before you run anything.
+   Use these as defaults and add others only with a written reason:
+   - Measure variants per feature:
+     - level, change over the horizon, z-score over time,
+       percentile within the peer group or sector
+     - lookback window: up to 3 choices
+     - winsorise at 1%/99% or not
+     - lag of 0 or 1 period
+   - Combination variants:
+     - equal-weight z-scores
+     - rank average
+     - inverse-volatility weights
+     - weights set by information coefficient (IC), fitted on the
+       CALIBRATION set only
+     - one two-way interaction or conditional sort
+     - linear regression fitted on CALIBRATION only
+3. Split the data by time, never at random:
+   - CALIBRATION: first 50%. This is where you explore and fit.
+   - VALIDATION: next 30%. This is where the gate runs.
+   - HOLDOUT: last 20%. It stays sealed until Part 3.
+   - Leave a gap of one forecast horizon between each pair of blocks,
+     so that forward returns do not overlap across blocks.
+   Write the exact dates into program.md.
+4. Name two benchmarks:
+   - B0 is the signal exactly as built in the note (iteration 0).
+
+=====================================================================
+THE E-VALUE GATE. Implement it exactly as written. Do not tune it.
+=====================================================================
+Use rebalance dates spaced one horizon apart, so the periods do not
+overlap. At each date t in the evaluation block:
+   d_t = rankIC(candidate, forward return) - rankIC(champion, forward return)
+d_t always lies in [-2, 2]. Bet on "the candidate is better":
+   X_t = 1 + lambda_t * d_t / 2,   with lambda_t in [0, 1]
+Under the null hypothesis that the candidate is no better
+(E[d_t | past] <= 0), E[X_t] <= 1. That makes X_t an e-value.
+Choose lambda_t from past dates only:
+   lambda_t = clip( 2 * mean(d_{<t}) / mean(d_{<t}^2), 0, 0.5 )
+Use lambda_t = 0.1 for the first 6 dates.
+The wealth M_T = product of X_t is the candidate's e-value
+(the testing-by-betting construction).
+How to read it:
+- B
+1. PROPOSE. Use the CALIBRATION set and the lessons file only.
+   Propose 4 to 8 candidates. Each one changes ONE thing in the
+   current champion.
+2. PRE-REGISTER. For each candidate, write one row in
+   notes/rsi/trials.tsv BEFORE you evaluate it. The row holds:
+   trial_id | round | parent_id | the one change | economic reason it
+   should help | predicted sign and rough size of the IC change |
+   status=pending
+3. EVALUATE. Run evaluate.py on VALIDATION. Record the calibration IC
+   and the validation e-value in the row.
+4. DECIDE. Run e-BH at alpha = 0.10 across ALL candidates in this
+   round. e-BH controls the false discovery rate whatever the
+   dependence between the candidates.
+   A candidate becomes the new champion only if all three hold:
+   (a) e-BH selects it;
+   (b) its realised sign matches the sign you predicted;
+
+   proposals must read lessons.md first.
+6. LOG THE ROUND in the note, under "## Round k". Include:
+   - the champion at the start
+   - the candidates, as a table
+   - which were kept and why
+   - the e-values
+   - the lessons added
+   - the running total of trials
+   Explain in plain words why the winner should work.
+
+The loop improves ITSELF only through lessons.md and the proposals.
+You may never change evaluate.py, the splits, the gate or alpha.
+
+=====================================================================
+PART 2: STOP
+=====================================================================
+Stop when ANY of these holds:
+- 2 rounds in a row keep nothing;
+- 40 trials in total;
+- 8 rounds.
+Every 3 rounds, re-read only program.md and lessons.md, with no other
+context, and propose from that fresh start. This stops the search
+cir
+   - E_B1: the e-value against B1
+2. The final champion counts as a real improvement only if
+   E_B0 >= 20 (alpha = 0.05). Report E_B1 alongside it.
+3. Also report on HOLDOUT, for the champion, B0 and B1:
+   - mean rank IC
+   - its t-statistic
+   - hit rate
+   - the IC in each year
+4. If you open HOLDOUT a second time for any reason, write that in
+   the note. The holdout result then counts as in-sample.
+
+=====================================================================
+FINAL WRITE-UP: add this section to the note
+=====================================================================
+"## Self-improvement summary", with:
+1. The champion's lineage from B0: each change in one row, its
+   e-value, and why it helped.
+2. Total trials, the number kept, and the placebo e-value.
+3. The holdout result against B0 and B1, and what it means in plain
+   words.
+4. What the loop learned (the top 5 lessons) and what it could not
+   resolve.
+5.
+=====================================================================
+PART 3: THE OUT-OF-SAMPLE TEST. Run it once.
+=====================================================================
+1. Unseal HOLDOUT. Run the same gate on HOLDOUT, with the final
+   champion as the candidate:
+   - E_B0: the e-value against B0
+   - E_B1: the e-value against B1
+2. The final champion counts as a real improvement only if
+   E_B0 >= 20 (alpha = 0.05). Report E_B1 alongside it.
+3. Also report on HOLDOUT, for the champion, B0 and B1:
+   - mean rank IC
+   - its t-statistic
+   - hit rate
+   - the IC in each year
+4. If you open HOLDOUT a second time for any reason, write that in
+   the note. The holdout result then counts as in-sample.
+
+=====================================================================
+FINAL WRITE-UP: add this section to the note
+=====================================================================
+Self-improvement summary", with:
+1. The champion's lineage from B0: each change in one row, its
+   e-value, and why it helped.
+2. Total trials, the number kept, and the placebo e-value.
+3. The holdout result against B0 and B1, and what it means in plain
+   words.
+4. What the loop learned (the top 5 lessons) and what it could not
+   resolve.
+5. Honest caveats:
+   - the agent saw the gate verdicts on VALIDATION, so that set is
+     partly reused;
+   - list any assumption behind the e-values that may not hold.
+
+RULES
+- Write "not tested" rather than guess.
+- Mark every interpretation "(inference)".
+- Every number cites the trials.tsv row or the output it came from.
+- Use plain English and short sentences. Define every term at first
+  use.
